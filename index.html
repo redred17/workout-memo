@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#c62828" />
+  <title>筋トレメモ</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --red: #c62828;
+      --red-dark: #8e0000;
+      --bg: #f2f3f5;
+      --card: #ffffff;
+      --card-gray: #d8d8d8;
+      --text: #222222;
+      --muted: #666666;
+      --line: #bdbdbd;
+      --green: #6cc24a;
+      --green-dark: #4fa030;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 92px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--red);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .hdr-btn {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.35);
+      color: #fff;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hdr-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-align: center;
+      flex: 1;
+      margin: 0 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .unit-toggle {
+      display: flex;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.5);
+    }
+    .unit-toggle button {
+      border: none;
+      background: transparent;
+      color: #fff;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .unit-toggle button.active {
+      background: #fff;
+      color: var(--red);
+    }
+    .view { display: none; padding: 12px; max-width: 640px; margin: 0 auto; }
+    .view.active { display: block; }
+
+    .sub-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .trophy-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid #e0b200;
+      font-size: 22px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .timer-box {
+      flex: 1;
+      background: #fff;
+      border: 2px solid #e57373;
+      border-radius: 999px;
+      padding: 6px 8px 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .timer-sec {
+      width: 64px;
+      border: none;
+      border-bottom: 1.5px solid #999;
+      font-size: 18px;
+      font-weight: 700;
+      text-align: center;
+      background: transparent;
+    }
+    .timer-start {
+      background: var(--red);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .timer-start.running { background: #333; }
+
+    .last-card {
+      background: var(--card-gray);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .last-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: #1565c0;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 0;
+    }
+    .last-body {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .last-rows { font-size: 15px; line-height: 1.65; font-variant-numeric: tabular-nums; }
+    .copy-all-btn {
+      background: rgba(0,0,0,0.08);
+      border: 1px solid rgba(0,0,0,0.2);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .set-card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .set-labels {
+      display: grid;
+      grid-template-columns: 44px 1fr 1fr 44px 44px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .set-row {
+      display: grid;
+      grid-template-columns: 44px 1fr 1fr 44px 44px;
+      align-items: center;
+      gap: 6px;
+    }
+    .set-num { font-weight: 700; text-align: center; color: #444; }
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      border-bottom: 1.5px solid var(--line);
+      padding-bottom: 2px;
+    }
+    .input-wrap input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      text-align: center;
+      outline: none;
+    }
+    .input-wrap input:focus { border-bottom-color: var(--red); }
+    .mini-copy {
+      background: none;
+      border: none;
+      color: var(--red);
+      font-size: 16px;
+      cursor: pointer;
+      padding: 2px;
+    }
+    .check-btn {
+      background: none;
+      border: none;
+      font-size: 20px;
+      color: #bbb;
+      cursor: pointer;
+    }
+    .check-btn.done { color: var(--green-dark); }
+    .memo-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      padding-left: 44px;
+    }
+    .memo-row input {
+      flex: 1;
+      border: none;
+      border-bottom: 1px solid #ddd;
+      font-size: 13px;
+      padding: 4px 2px;
+      outline: none;
+    }
+
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: 22px;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--green);
+      color: #fff;
+      border: none;
+      font-size: 32px;
+      line-height: 1;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      cursor: pointer;
+      z-index: 15;
+    }
+    .save-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .btn-primary {
+      flex: 1;
+      background: var(--red);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-sec {
+      background: #fff;
+      color: #333;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 13px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ex-item {
+      background: #fff;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .ex-add {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .ex-add input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      border: 1px solid #ccc;
+      background: #fff;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+    }
+    .hist-item {
+      border-bottom: 1px solid #eee;
+      padding: 10px 0;
+    }
+    .hist-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .del-btn {
+      background: #ffebee;
+      color: #c62828;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 94px;
+      transform: translateX(-50%);
+      background: rgba(20,20,20,0.92);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <button class="hdr-btn" id="hdrBackBtn" onclick="showView('list')">戻る</button>
+    <div class="hdr-title" id="hdrTitle">ダンベルベンチプレス</div>
+    <div class="unit-toggle">
+      <button id="unitKg" class="active" onclick="setUnit('kg')">kg</button>
+      <button id="unitLbs" onclick="setUnit('lbs')">lbs</button>
+    </div>
+  </header>
+
+  <!-- 種目一覧 -->
+  <section id="view-list" class="view">
+    <div class="ex-add">
+      <input id="newExName" type="text" placeholder="新しい種目を追加..." />
+      <button class="btn-sec" onclick="addExercise()">追加</button>
+    </div>
+    <div id="exList"></div>
+    <div class="save-bar">
+      <button class="btn-sec" style="flex:1" onclick="exportCSV()">CSV出力</button>
+      <button class="btn-sec" onclick="resetSample()">サンプル戻す</button>
+    </div>
+  </section>
+
+  <!-- 記録画面 -->
+  <section id="view-workout" class="view active">
+    <div class="sub-bar">
+      <button class="trophy-btn" title="推移グラフ" onclick="openChartForCurrent()">🏆</button>
+      <div class="timer-box">
+        <span>⏱</span>
+        <input id="timerSec" class="timer-sec" type="number" value="180" min="5" max="999" />
+        <button id="timerBtn" class="timer-start" onclick="toggleTimer()">スタート</button>
+      </div>
+    </div>
+
+    <div class="last-card">
+      <div class="last-head">
+        <span id="lastDateLabel">Last Record : -</span>
+        <button class="link-btn" onclick="openHistoryForCurrent()">履歴</button>
+      </div>
+      <div class="last-body">
+        <div class="last-rows" id="lastRows"></div>
+        <button class="copy-all-btn" title="一括コピー" onclick="copyAllLast()">📋</button>
+      </div>
+    </div>
+
+    <div id="setsContainer"></div>
+
+    <div class="save-bar">
+      <button class="btn-primary" onclick="saveWorkout()">今日の記録を保存</button>
+    </div>
+    <button class="fab" title="セット追加" onclick="addSet()">+</button>
+  </section>
+
+  <!-- 推移グラフ -->
+  <section id="view-chart" class="view">
+    <div class="card">
+      <label style="font-size:13px;color:#666;">種目</label>
+      <select id="chartExSelect" onchange="renderChart()" style="width:100%;padding:8px;font-size:15px;margin-top:4px;border-radius:6px;border:1px solid #ccc;"></select>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-metric="maxWeight" onclick="setMetric('maxWeight', this)">最大重量</button>
+      <button class="tab-btn" data-metric="volume" onclick="setMetric('volume', this)">総ボリューム</button>
+      <button class="tab-btn" data-metric="e1rm" onclick="setMetric('e1rm', this)">推定1RM</button>
+      <button class="tab-btn" data-metric="reps" onclick="setMetric('reps', this)">回数</button>
+    </div>
+    <div class="card">
+      <canvas id="progressChart" height="240"></canvas>
+    </div>
+  </section>
+
+  <!-- 履歴一覧 -->
+  <section id="view-history" class="view">
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:8px;" id="histTitle">履歴</div>
+      <div id="histList"></div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'workout_memo_v2';
+    const DEFAULT_EXERCISES = [
+      'ダンベルベンチプレス',
+      'レッグプレス',
+      'ラットプルダウン',
+      'シーテッドレッグカール',
+      'シーテッドロー',
+      'ケーブルプレスダウン',
+      'インクラインダンベルカール',
+      'サイドレイズ'
+    ];
+    const BASE_WEIGHTS = {
+      'ダンベルベンチプレス': 20,
+      'レッグプレス': 100,
+      'ラットプルダウン': 54,
+      'シーテッドレッグカール': 61,
+      'シーテッドロー': 58.5,
+      'ケーブルプレスダウン': 40.5,
+      'インクラインダンベルカール': 8,
+      'サイドレイズ': 7
+    };
+
+    function makeSampleData() {
+      const dates = ['2026-11-12', '2026-11-19', '2026-11-26', '2026-12-03', '2026-12-10', '2026-12-17'];
+      const history = {};
+      DEFAULT_EXERCISES.forEach((ex, idx) => {
+        const base = BASE_WEIGHTS[ex] || 20;
+        history[ex] = dates.map((d, i) => {
+          const w = Number((base + (i >= 4 ? (ex === 'ダンベルベンチプレス' ? 2 : 0) : 0)).toFixed(1));
+          const reps = ex === 'シーテッドロー' ? [8, 8, 8] : (ex === 'インクラインダンベルカール' ? [11, 10, 10] : [10, 10, 9 + (i % 2)]);
+          return {
+            date: d,
+            sets: reps.map((r, s) => ({ weight: w, reps: r, memo: s === 0 && i === dates.length - 1 ? '好調' : '' }))
+          };
+        });
+      });
+      return {
+        unit: 'kg',
+        currentEx: DEFAULT_EXERCISES[0],
+        exercises: [...DEFAULT_EXERCISES],
+        history,
+        draftSets: [
+          { weight: '', reps: '', memo: '', done: false },
+          { weight: '', reps: '', memo: '', done: false },
+          { weight: '', reps: '', memo: '', done: false }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let currentView = 'workout';
+    let currentMetric = 'maxWeight';
+    let chartInstance = null;
+    let timerId = null;
+    let remainingSec = 180;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const s = makeSampleData();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+      return s;
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 1800);
+    }
+
+    function toDisplayWeight(kg) {
+      if (kg === '' || kg === null || kg === undefined) return '';
+      const n = Number(kg);
+      if (Number.isNaN(n)) return '';
+      return state.unit === 'lbs' ? (n * 2.20462).toFixed(1) : String(n);
+    }
+
+    function toKg(val) {
+      const n = parseFloat(val);
+      if (Number.isNaN(n)) return 0;
+      return state.unit === 'lbs' ? Number((n / 2.20462).toFixed(2)) : n;
+    }
+
+    function setUnit(u) {
+      state.unit = u;
+      saveState();
+      document.getElementById('unitKg').classList.toggle('active', u === 'kg');
+      document.getElementById('unitLbs').classList.toggle('active', u === 'lbs');
+      renderWorkout();
+      if (currentView === 'chart') renderChart();
+      if (currentView === 'history') renderHistory();
+    }
+
+    function showView(v) {
+      currentView = v;
+      document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+      document.getElementById('view-' + v).classList.add('active');
+      const backBtn = document.getElementById('hdrBackBtn');
+      const title = document.getElementById('hdrTitle');
+      if (v === 'workout') {
+        backBtn.textContent = '種目';
+        backBtn.onclick = () => showView('list');
+        title.textContent = state.currentEx;
+        renderWorkout();
+      } else if (v === 'list') {
+        backBtn.textContent = '戻る';
+        backBtn.onclick = () => showView('workout');
+        title.textContent = '種目一覧';
+        renderExerciseList();
+      } else if (v === 'chart') {
+        backBtn.textContent = '戻る';
+        backBtn.onclick = () => showView('workout');
+        title.textContent = '推移グラフ';
+        renderChartSelect();
+        renderChart();
+      } else if (v === 'history') {
+        backBtn.textContent = '戻る';
+        backBtn.onclick = () => showView('workout');
+        title.textContent = '履歴';
+        renderHistory();
+      }
+    }
+
+    function renderExerciseList() {
+      const box = document.getElementById('exList');
+      box.innerHTML = '';
+      state.exercises.forEach(ex => {
+        const last = (state.history[ex] || []).slice(-1)[0];
+        const summary = last ? `${last.date} / ${last.sets[0]?.weight ?? '-'}kg` : '記録なし';
+        const div = document.createElement('div');
+        div.className = 'ex-item';
+        div.innerHTML = `<strong>${ex}</strong><span style="color:#666;font-size:13px;">${summary}</span>`;
+        div.onclick = () => {
+          state.currentEx = ex;
+          ensureDraftSets(3);
+          saveState();
+          showView('workout');
+        };
+        box.appendChild(div);
+      });
+    }
+
+    function addExercise() {
+      const inp = document.getElementById('newExName');
+      const name = inp.value.trim();
+      if (!name) return;
+      if (!state.exercises.includes(name)) {
+        state.exercises.push(name);
+        state.history[name] = state.history[name] || [];
+        saveState();
+      }
+      inp.value = '';
+      renderExerciseList();
+      toast('種目を追加しました');
+    }
+
+    function ensureDraftSets(n) {
+      if (!Array.isArray(state.draftSets) || state.draftSets.length === 0) {
+        state.draftSets = Array.from({ length: n }, () => ({ weight: '', reps: '', memo: '', done: false }));
+      }
+    }
+
+    function renderWorkout() {
+      ensureDraftSets(3);
+      const ex = state.currentEx;
+      const hist = state.history[ex] || [];
+      const last = hist[hist.length - 1];
+
+      document.getElementById('lastDateLabel').textContent = last ? `Last Record : ${last.date}` : 'Last Record : -';
+      const lastRows = document.getElementById('lastRows');
+      if (!last) {
+        lastRows.innerHTML = '<span style="color:#555;">まだ記録がありません</span>';
+      } else {
+        lastRows.innerHTML = last.sets.map((s, i) =>
+          `<div>${i + 1}　${toDisplayWeight(s.weight)} ${state.unit} × ${s.reps}回${s.memo ? '（' + s.memo + '）' : ''}</div>`
+        ).join('');
+      }
+
+      const container = document.getElementById('setsContainer');
+      container.innerHTML = '';
+      state.draftSets.forEach((s, idx) => {
+        const card = document.createElement('div');
+        card.className = 'set-card';
+        card.innerHTML = `
+          <div class="set-labels">
+            <span>セット</span><span>重さ</span><span>回数</span><span>RM</span><span>完了</span>
+          </div>
+          <div class="set-row">
+            <div class="set-num">${idx + 1}</div>
+            <div class="input-wrap">
+              <input type="number" step="0.5" placeholder="重さ" value="${s.weight}" oninput="updateDraft(${idx},'weight',this.value)" />
+              <button class="mini-copy" title="前回重量をコピー" onclick="copyLastField(${idx},'weight')">↩</button>
+            </div>
+            <div class="input-wrap">
+              <input type="number" placeholder="回" value="${s.reps}" oninput="updateDraft(${idx},'reps',this.value)" />
+              <button class="mini-copy" title="前回回数をコピー" onclick="copyLastField(${idx},'reps')">↩</button>
+            </div>
+            <div style="text-align:center;font-size:12px;color:#666;">${calcRmText(s.weight, s.reps)}</div>
+            <button class="check-btn ${s.done ? 'done' : ''}" onclick="toggleDone(${idx})">✓</button>
+          </div>
+          <div class="memo-row">
+            <button class="mini-copy" title="前回メモをコピー" onclick="copyLastField(${idx},'memo')">↩</button>
+            <input type="text" placeholder="メモ" value="${s.memo || ''}" oninput="updateDraft(${idx},'memo',this.value)" />
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function calcRmText(w, r) {
+      const wn = parseFloat(w), rn = parseInt(r, 10);
+      if (!wn || !rn || rn <= 1) return '-';
+      return Math.round(wn * (1 + rn / 30)) + '';
+    }
+
+    function updateDraft(idx, key, val) {
+      state.draftSets[idx][key] = val;
+      saveState();
+      if (key === 'weight' || key === 'reps') renderWorkout();
+    }
+
+    function toggleDone(idx)
